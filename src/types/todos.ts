@@ -25,3 +25,5 @@ export interface MetaResponse<T, N> {
     totalAmount: number
   }
 }
+
+export type TodoStatus = 'all' | 'completed' | 'inWork'

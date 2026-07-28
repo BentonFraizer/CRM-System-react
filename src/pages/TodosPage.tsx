@@ -1,17 +1,24 @@
 import React, { useState, useEffect, Fragment } from 'react'
 import { Link } from 'react-router'
-import { createTodo, getAllTodos } from '../api/todosApi.ts'
-import type { Todo } from '../types/todos.ts'
+import { changeTodo, createTodo, deleteTodo, getAllTodos } from '../api/todosApi.ts'
+import type { Todo, TodoInfo, TodoStatus } from '../types/todos.ts'
+import { TABS } from '../helpers/constants.ts'
 
 export default function TodosPage() {
   const VALIDATION_ERROR_MESSAGE = 'Количество символов: минимум 2 максимум 64'
 
   const [todos, setTodos] = useState<Todo[] | []>([])
+  const [todosInfo, setTodosInfo] = useState<TodoInfo>()
   const [newTodoTitle, setNewTodoTitle] = useState<string>('')
   const [showErrorMessage, setShowErrorMessage] = useState<boolean>(false)
 
-  const fetchTodos = () => {
-    getAllTodos().then((res) => setTodos(res.data))
+  const [status, setStatus] = useState<TodoStatus>('all')
+
+  const fetchTodos = (status: TodoStatus) => {
+    getAllTodos(status).then((res) => {
+      setTodos(res.data)
+      setTodosInfo(res.info)
+    })
   }
 
   const handleNewTitleChange = (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
@@ -30,16 +37,44 @@ export default function TodosPage() {
         title: newTodoTitle,
       })
         .then(() => {
-          fetchTodos()
+          fetchTodos(status)
           setNewTodoTitle('')
         })
-        .catch((e) => console.error(e.message))
+        .catch((e) => {
+          alert('Не удалось создать задачу')
+          console.error(e.message)
+        })
     }
   }
 
+  const handleTodoDelete = async (id: number) => {
+    await deleteTodo(id)
+      .then(() => fetchTodos(status))
+      .catch((e) => {
+        alert('Не удалось удалить задачу')
+        console.error(e.message)
+      })
+  }
+
+  const handleTodoChange = async (todo: Todo) => {
+    const { id, title, isDone } = todo
+
+    await changeTodo(id, { title, isDone: !isDone })
+      .then(() => fetchTodos(status))
+      .catch((e) => {
+        alert('Не удалось изменить задачу')
+        console.error(e.message)
+      })
+  }
+
+  const handleTabChange = (status: TodoStatus) => {
+    setStatus(status)
+  }
+
+
   useEffect(() => {
-    fetchTodos()
-  }, [])
+    fetchTodos(status)
+  }, [status])
 
   return (
     <div className="page-wrapper">
@@ -57,19 +92,45 @@ export default function TodosPage() {
           value={newTodoTitle}
           onChange={handleNewTitleChange}
         />
-        <button type="submit">Добавить</button>
+        <button type="submit" className="button">Добавить</button>
         <div className="error-stub">
           {showErrorMessage && <p>{VALIDATION_ERROR_MESSAGE}</p>}
         </div>
       </form>
+
+      <div className="tabs">
+        {TABS.map((tab) =>
+          <Fragment key={tab.value}>
+            <input
+              type="radio"
+              checked={tab.value === status}
+              id={tab.value}
+              name="status"
+              value={tab.value}
+              onChange={() => handleTabChange(tab.value)} />
+            <label htmlFor={tab.value} key={tab.value}>
+              {tab.label} ({todosInfo && todosInfo[tab.value]})
+            </label>
+          </Fragment>,
+        )}
+      </div>
 
       <ul className="todo-list">
         {todos.map((todo) =>
           <Fragment key={todo.id}>
             <li>
               <label>
-                <input type="checkbox" checked={todo.isDone} />{todo.title}
+                <input
+                  type="checkbox"
+                  checked={todo.isDone}
+                  onChange={() => handleTodoChange(todo)}
+                />
+                <span className={todo.isDone ? 'crossed-out' : ''}>{todo.title} </span>
               </label>
+              <div className="buttons-wrapper">
+                <button className="button">Изменить</button>
+                <button className="button button-delete" onClick={() => handleTodoDelete(todo.id)}>Удалить</button>
+              </div>
             </li>
           </Fragment>,
         )}

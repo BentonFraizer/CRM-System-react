@@ -20,10 +20,10 @@ function App() {
         <h1>Get started with this home page!</h1>
 
         <button className="link">
-          <Link to={'/todo'}>Todo page</Link>
+          <Link to={'/todos'}>Todos page</Link>
         </button>
 
-        <button type="button" className="link" onClick={() => setCount((count) => count + 1)}>
+        <button type="button" className="button" onClick={() => setCount((count) => count + 1)}>
           Count is {count}
         </button>
       </section>
