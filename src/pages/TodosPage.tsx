@@ -10,7 +10,10 @@ export default function TodosPage() {
   const [todos, setTodos] = useState<Todo[] | []>([])
   const [todosInfo, setTodosInfo] = useState<TodoInfo>()
   const [newTodoTitle, setNewTodoTitle] = useState<string>('')
+  const [editTodoId, setEditTodoId] = useState<number | null>(null)
+  const [editTodoTitle, setEditTodoTitle] = useState('')
   const [showErrorMessage, setShowErrorMessage] = useState<boolean>(false)
+  const [showEditErrorMessage, setShowEditErrorMessage] = useState<boolean>(false)
 
   const [status, setStatus] = useState<TodoStatus>('all')
 
@@ -24,6 +27,11 @@ export default function TodosPage() {
   const handleNewTitleChange = (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
     setShowErrorMessage(false)
     setNewTodoTitle(e.target.value)
+  }
+
+  const handleEditTitleChange = (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => {
+    setShowEditErrorMessage(false)
+    setEditTodoTitle(e.target.value)
   }
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -42,6 +50,28 @@ export default function TodosPage() {
         })
         .catch((e) => {
           alert('Не удалось создать задачу')
+          console.error(e.message)
+        })
+    }
+  }
+
+  const handleEditSubmit = (e: React.SubmitEvent<HTMLFormElement>, todo: Todo) => {
+    e.preventDefault()
+    const editTitleLength = editTodoTitle.length
+    if (editTitleLength < 2 || editTitleLength > 64) {
+      setShowEditErrorMessage(true)
+    } else {
+      changeTodo(todo.id, {
+        isDone: todo.isDone,
+        title: editTodoTitle,
+      })
+        .then(() => {
+          setEditTodoId(null)
+          fetchTodos(status)
+          setNewTodoTitle('')
+        })
+        .catch((e) => {
+          alert('Не удалось изменить задачу')
           console.error(e.message)
         })
     }
@@ -69,6 +99,16 @@ export default function TodosPage() {
 
   const handleTabChange = (status: TodoStatus) => {
     setStatus(status)
+  }
+
+  const toggleEditMode = (todo: Todo | null, isEditMode: boolean) => {
+    if (isEditMode && todo) {
+      setEditTodoId(todo.id)
+      setEditTodoTitle(todo.title)
+    } else {
+      setEditTodoId(null)
+      setShowEditErrorMessage(false)
+    }
   }
 
 
@@ -118,23 +158,50 @@ export default function TodosPage() {
       <ul className="todo-list">
         {todos.map((todo) =>
           <Fragment key={todo.id}>
-            <li>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={todo.isDone}
-                  onChange={() => handleTodoChange(todo)}
-                />
-                <span className={todo.isDone ? 'crossed-out' : ''}>{todo.title} </span>
-              </label>
-              <div className="buttons-wrapper">
-                <button className="button">Изменить</button>
-                <button className="button button-delete" onClick={() => handleTodoDelete(todo.id)}>Удалить</button>
-              </div>
-            </li>
+            {editTodoId === todo.id
+              ?
+              <li>
+                <form className="edit-todo-form" onSubmit={(e) => handleEditSubmit(e, todo)}>
+                  <div className="edit-todo-wrapper">
+                    <input
+                      className="edit-todo"
+                      name="edit-todo"
+                      type="text"
+                      value={editTodoTitle}
+                      onChange={handleEditTitleChange}
+                    />
+                    <div className="error-stub">
+                      {showEditErrorMessage && <p>{VALIDATION_ERROR_MESSAGE}</p>}
+                    </div>
+                  </div>
+                  <div className="buttons-wrapper">
+                    <button className="button" type="button" onClick={() => toggleEditMode(null, false)}>Отменить
+                    </button>
+                    <button className="button button-save" type="submit">Сохранить</button>
+                  </div>
+                </form>
+              </li>
+              :
+              <li>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={todo.isDone}
+                    onChange={() => handleTodoChange(todo)}
+                  />
+                  <span className={todo.isDone ? 'crossed-out' : ''}>{todo.title} </span>
+                </label>
+                <div className="buttons-wrapper">
+                  <button className="button" onClick={() => toggleEditMode(todo, true)}>Изменить</button>
+                  <button className="button button-delete" onClick={() => handleTodoDelete(todo.id)}>Удалить</button>
+                </div>
+              </li>
+            }
           </Fragment>,
         )}
       </ul>
     </div>
   )
 }
+
+

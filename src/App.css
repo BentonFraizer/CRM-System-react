@@ -24,6 +24,11 @@
     color: #d9a5ff;
 }
 
+.button-save {
+    background: rgba(86, 255, 30, 0.32);
+    color: #d9a5ff;
+}
+
 .hero {
     position: relative;
 
@@ -113,7 +118,7 @@ ul li {
 .todo-list {
     padding: 0;
     margin: 0;
-    max-width: 400px;
+    max-width: 600px;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -133,8 +138,13 @@ ul li {
         justify-content: space-between;
         margin-bottom: 10px;
 
+        .edit-todo {
+            max-width: 350px;
+            width: 350px;
+        }
+
         .buttons-wrapper {
-            max-width: 205px;
+            max-width: 225px;
             width: 100%;
         }
 
@@ -154,6 +164,24 @@ ul li {
 
     .error-stub {
         height: 30px;
+    }
+
+    p {
+        color: lightcoral;
+    }
+}
+
+.edit-todo-form {
+    display: flex;
+    height: 50px;
+
+    input {
+        height: 26px;
+    }
+
+    .error-stub {
+        height: 30px;
+        font-size: 14px;
     }
 
     p {
