@@ -14,3 +14,5 @@ export const TABS = [
     label: 'В работе',
   },
 ] as const
+
+export const VALIDATION_ERROR_MESSAGE = 'Количество символов: минимум 2 максимум 64'

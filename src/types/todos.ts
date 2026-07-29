@@ -1,3 +1,5 @@
+import { TABS } from '../helpers/constants.ts'
+
 export interface TodoRequest {
   title?: string;
   isDone?: boolean;  // изменение статуса задачи происходит через этот флаг
@@ -27,3 +29,5 @@ export interface MetaResponse<T, N> {
 }
 
 export type TodoStatus = 'all' | 'completed' | 'inWork'
+
+export type Tab = typeof TABS[number]

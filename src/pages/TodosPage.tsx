@@ -2,13 +2,18 @@ import React, { useState, useEffect, Fragment } from 'react'
 import { Link } from 'react-router'
 import { changeTodo, createTodo, deleteTodo, getAllTodos } from '../api/todosApi.ts'
 import type { Todo, TodoInfo, TodoStatus } from '../types/todos.ts'
-import { TABS } from '../helpers/constants.ts'
+import { TABS, VALIDATION_ERROR_MESSAGE } from '../helpers/constants.ts'
+import { Tab } from '../components/Tab.tsx'
+import { TodoItem } from '../components/TodoItem.tsx'
+import { TodoEditItem } from '../components/TodoEditItem.tsx'
 
 export default function TodosPage() {
-  const VALIDATION_ERROR_MESSAGE = 'Количество символов: минимум 2 максимум 64'
-
   const [todos, setTodos] = useState<Todo[] | []>([])
-  const [todosInfo, setTodosInfo] = useState<TodoInfo>()
+  const [todosInfo, setTodosInfo] = useState<TodoInfo>({
+    all: 0,
+    completed: 0,
+    inWork: 0,
+  })
   const [newTodoTitle, setNewTodoTitle] = useState<string>('')
   const [editTodoId, setEditTodoId] = useState<number | null>(null)
   const [editTodoTitle, setEditTodoTitle] = useState('')
@@ -20,7 +25,9 @@ export default function TodosPage() {
   const fetchTodos = (status: TodoStatus) => {
     getAllTodos(status).then((res) => {
       setTodos(res.data)
-      setTodosInfo(res.info)
+      if (res.info) {
+        setTodosInfo(res.info)
+      }
     })
   }
 
@@ -111,7 +118,6 @@ export default function TodosPage() {
     }
   }
 
-
   useEffect(() => {
     fetchTodos(status)
   }, [status])
@@ -126,82 +132,47 @@ export default function TodosPage() {
       <div id="spacer"></div>
 
       <form className="add-todo-form" onSubmit={handleSubmit}>
-        <input
-          name="new-todo"
-          type="text"
-          value={newTodoTitle}
-          onChange={handleNewTitleChange}
-        />
-        <button type="submit" className="button">Добавить</button>
-        <div className="error-stub">
-          {showErrorMessage && <p>{VALIDATION_ERROR_MESSAGE}</p>}
-        </div>
+        <input name="new-todo" type="text" value={newTodoTitle} onChange={handleNewTitleChange} />
+        <button type="submit" className="button">
+          Добавить
+        </button>
+        <div className="error-stub">{showErrorMessage && <p>{VALIDATION_ERROR_MESSAGE}</p>}</div>
       </form>
 
       <div className="tabs">
-        {TABS.map((tab) =>
-          <Fragment key={tab.value}>
-            <input
-              type="radio"
-              checked={tab.value === status}
-              id={tab.value}
-              name="status"
-              value={tab.value}
-              onChange={() => handleTabChange(tab.value)} />
-            <label htmlFor={tab.value} key={tab.value}>
-              {tab.label} ({todosInfo && todosInfo[tab.value]})
-            </label>
-          </Fragment>,
-        )}
+        {TABS.map((tab) => (
+          <Tab
+            key={tab.value}
+            tab={tab}
+            status={status}
+            todosInfo={todosInfo}
+            onTabChange={handleTabChange}
+          />
+        ))}
       </div>
 
       <ul className="todo-list">
-        {todos.map((todo) =>
+        {todos.map((todo) => (
           <Fragment key={todo.id}>
-            {editTodoId === todo.id
-              ?
-              <li>
-                <form className="edit-todo-form" onSubmit={(e) => handleEditSubmit(e, todo)}>
-                  <div className="edit-todo-wrapper">
-                    <input
-                      className="edit-todo"
-                      name="edit-todo"
-                      type="text"
-                      value={editTodoTitle}
-                      onChange={handleEditTitleChange}
-                    />
-                    <div className="error-stub">
-                      {showEditErrorMessage && <p>{VALIDATION_ERROR_MESSAGE}</p>}
-                    </div>
-                  </div>
-                  <div className="buttons-wrapper">
-                    <button className="button" type="button" onClick={() => toggleEditMode(null, false)}>Отменить
-                    </button>
-                    <button className="button button-save" type="submit">Сохранить</button>
-                  </div>
-                </form>
-              </li>
-              :
-              <li>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={todo.isDone}
-                    onChange={() => handleTodoChange(todo)}
-                  />
-                  <span className={todo.isDone ? 'crossed-out' : ''}>{todo.title} </span>
-                </label>
-                <div className="buttons-wrapper">
-                  <button className="button" onClick={() => toggleEditMode(todo, true)}>Изменить</button>
-                  <button className="button button-delete" onClick={() => handleTodoDelete(todo.id)}>Удалить</button>
-                </div>
-              </li>
-            }
-          </Fragment>,
-        )}
+            {editTodoId === todo.id ? (
+              <TodoEditItem
+                todo={todo}
+                onEditSubmit={handleEditSubmit}
+                onEditTitleChange={handleEditTitleChange}
+                editTodoTitle={editTodoTitle}
+                showEditErrorMessage={showEditErrorMessage}
+                onToggleEditMode={toggleEditMode} />
+            ) : (
+              <TodoItem
+                todo={todo}
+                onTodoChange={handleTodoChange}
+                onTodoDelete={handleTodoDelete}
+                onToggleEditMode={toggleEditMode}
+              />
+            )}
+          </Fragment>
+        ))}
       </ul>
     </div>
   )
 }
-
-
