@@ -1,11 +1,11 @@
-import React, { useState, useEffect, Fragment } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { changeTodo, createTodo, deleteTodo, getAllTodos } from '../api/todosApi.ts'
 import type { Todo, TodoInfo, TodoStatus } from '../types/todos.ts'
-import { TABS, VALIDATION_ERROR_MESSAGE } from '../helpers/constants.ts'
+import { TABS } from '../helpers/constants.ts'
 import { Tab } from '../components/Tab.tsx'
 import { TodoItem } from '../components/TodoItem.tsx'
-import { TodoEditItem } from '../components/TodoEditItem.tsx'
+import { CreateTodo } from '../components/CreateTodo.tsx'
 
 export default function TodosPage() {
   const [todos, setTodos] = useState<Todo[] | []>([])
@@ -131,13 +131,12 @@ export default function TodosPage() {
 
       <div id="spacer"></div>
 
-      <form className="add-todo-form" onSubmit={handleSubmit}>
-        <input name="new-todo" type="text" value={newTodoTitle} onChange={handleNewTitleChange} />
-        <button type="submit" className="button">
-          Добавить
-        </button>
-        <div className="error-stub">{showErrorMessage && <p>{VALIDATION_ERROR_MESSAGE}</p>}</div>
-      </form>
+      <CreateTodo
+        onSubmit={handleSubmit}
+        newTodoTitle={newTodoTitle}
+        onChange={handleNewTitleChange}
+        showErrorMessage={showErrorMessage}
+      />
 
       <div className="tabs">
         {TABS.map((tab) => (
@@ -153,24 +152,18 @@ export default function TodosPage() {
 
       <ul className="todo-list">
         {todos.map((todo) => (
-          <Fragment key={todo.id}>
-            {editTodoId === todo.id ? (
-              <TodoEditItem
-                todo={todo}
-                onEditSubmit={handleEditSubmit}
-                onEditTitleChange={handleEditTitleChange}
-                editTodoTitle={editTodoTitle}
-                showEditErrorMessage={showEditErrorMessage}
-                onToggleEditMode={toggleEditMode} />
-            ) : (
-              <TodoItem
-                todo={todo}
-                onTodoChange={handleTodoChange}
-                onTodoDelete={handleTodoDelete}
-                onToggleEditMode={toggleEditMode}
-              />
-            )}
-          </Fragment>
+          <TodoItem
+            key={todo.id}
+            todo={todo}
+            isEditMode={editTodoId === todo.id}
+            onEditSubmit={handleEditSubmit}
+            onEditTitleChange={handleEditTitleChange}
+            editTodoTitle={editTodoTitle}
+            showEditErrorMessage={showEditErrorMessage}
+            onTodoChange={handleTodoChange}
+            onTodoDelete={handleTodoDelete}
+            onToggleEditMode={toggleEditMode}
+          />
         ))}
       </ul>
     </div>
