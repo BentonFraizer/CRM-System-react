@@ -6,6 +6,7 @@ import { TABS } from '../helpers/constants.ts'
 import { Tab } from '../components/Tab.tsx'
 import { TodoItem } from '../components/TodoItem.tsx'
 import { CreateTodo } from '../components/CreateTodo.tsx'
+import { Modal } from '../components/Modal.tsx'
 
 export default function TodosPage() {
   const [todos, setTodos] = useState<Todo[] | []>([])
@@ -19,6 +20,8 @@ export default function TodosPage() {
   const [editTodoTitle, setEditTodoTitle] = useState('')
   const [showErrorMessage, setShowErrorMessage] = useState<boolean>(false)
   const [showEditErrorMessage, setShowEditErrorMessage] = useState<boolean>(false)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalContentText, setModalContentText] = useState('')
 
   const [status, setStatus] = useState<TodoStatus>('all')
 
@@ -28,6 +31,10 @@ export default function TodosPage() {
       if (res.info) {
         setTodosInfo(res.info)
       }
+    }).catch((e) => {
+      setIsModalOpen(true)
+      setModalContentText('Не удалось получить список задач')
+      console.error(e)
     })
   }
 
@@ -41,67 +48,71 @@ export default function TodosPage() {
     setEditTodoTitle(e.target.value)
   }
 
-  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const newTitleLength = newTodoTitle.length
     if (newTitleLength < 2 || newTitleLength > 64) {
       setShowErrorMessage(true)
     } else {
-      createTodo({
-        isDone: false,
-        title: newTodoTitle,
-      })
-        .then(() => {
-          fetchTodos(status)
-          setNewTodoTitle('')
+      try {
+        await createTodo({
+          isDone: false,
+          title: newTodoTitle,
         })
-        .catch((e) => {
-          alert('Не удалось создать задачу')
-          console.error(e.message)
-        })
+        fetchTodos(status)
+        setNewTodoTitle('')
+      } catch (e) {
+        setIsModalOpen(true)
+        setModalContentText('Не удалось создать задачу')
+        console.error(e)
+      }
     }
   }
 
-  const handleEditSubmit = (e: React.SubmitEvent<HTMLFormElement>, todo: Todo) => {
+  const handleEditSubmit = async (e: React.SubmitEvent<HTMLFormElement>, todo: Todo) => {
     e.preventDefault()
     const editTitleLength = editTodoTitle.length
     if (editTitleLength < 2 || editTitleLength > 64) {
       setShowEditErrorMessage(true)
     } else {
-      changeTodo(todo.id, {
-        isDone: todo.isDone,
-        title: editTodoTitle,
-      })
-        .then(() => {
-          setEditTodoId(null)
-          fetchTodos(status)
-          setNewTodoTitle('')
+      try {
+        await changeTodo(todo.id, {
+          isDone: todo.isDone,
+          title: editTodoTitle,
         })
-        .catch((e) => {
-          alert('Не удалось изменить задачу')
-          console.error(e.message)
-        })
+        setEditTodoId(null)
+        fetchTodos(status)
+        setNewTodoTitle('')
+      } catch (e) {
+        setIsModalOpen(true)
+        setModalContentText('Не удалось изменить задачу')
+        console.error(e)
+      }
     }
   }
 
   const handleTodoDelete = async (id: number) => {
-    await deleteTodo(id)
-      .then(() => fetchTodos(status))
-      .catch((e) => {
-        alert('Не удалось удалить задачу')
-        console.error(e.message)
-      })
+    try {
+      await deleteTodo(id)
+      fetchTodos(status)
+    } catch (e) {
+      setIsModalOpen(true)
+      setModalContentText('Не удалось удалить задачу')
+      console.error(e)
+    }
   }
 
   const handleTodoChange = async (todo: Todo) => {
     const { id, title, isDone } = todo
 
-    await changeTodo(id, { title, isDone: !isDone })
-      .then(() => fetchTodos(status))
-      .catch((e) => {
-        alert('Не удалось изменить задачу')
-        console.error(e.message)
-      })
+    try {
+      await changeTodo(id, { title, isDone: !isDone })
+      fetchTodos(status)
+    } catch (e) {
+      setIsModalOpen(true)
+      setModalContentText('Не удалось изменить задачу')
+      console.error(e)
+    }
   }
 
   const handleTabChange = (status: TodoStatus) => {
@@ -166,6 +177,9 @@ export default function TodosPage() {
           />
         ))}
       </ul>
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
+        {modalContentText}
+      </Modal>
     </div>
   )
 }
